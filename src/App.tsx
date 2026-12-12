@@ -6,29 +6,28 @@ import { ChaosSection } from './components/ChaosSection';
 import { OrderDeskChat } from './components/OrderDeskChat';
 import { SupplierDiscovery } from './components/SupplierDiscovery';
 import { QuoteComparison } from './components/QuoteComparison';
+import { ApprovalView } from './components/ApprovalView';
 import { SourceSlipDemo } from './components/SourceSlipDemo';
-import { GoogleMapsSourcing } from './components/GoogleMapsSourcing';
+import { ChatbotInterface } from './components/ChatbotInterface';
 import { CorporateCompanyHub } from './components/CorporateCompanyHub';
 import { DEFAULT_REQUEST, generateQuotesForPart } from './data/catalog';
-import { defaultLocations } from './services/geminiService';
 import { PartRequest, SupplierQuote } from './types';
 
 export const App: React.FC = () => {
-  const [viewMode, setViewMode] = useState<'story' | 'chat' | 'ops'>('story');
+  const [viewMode, setViewMode] = useState<'story' | 'chat' | 'ops'>('chat');
   const [currentStage, setCurrentStage] = useState(1);
   const [isCompanyHubOpen, setIsCompanyHubOpen] = useState(false);
   const [partRequest, setPartRequest] = useState<PartRequest>(DEFAULT_REQUEST);
   const [quotes, setQuotes] = useState<SupplierQuote[]>(generateQuotesForPart(DEFAULT_REQUEST));
   const [primaryQuote, setPrimaryQuote] = useState<SupplierQuote>(quotes[0]);
   const [fallbackQuote, setFallbackQuote] = useState<SupplierQuote>(quotes[1]);
-  const [selectedLocId, setSelectedLocId] = useState<string>(defaultLocations[0]?.id ?? 'loc-cn');
   const [status, setStatus] = useState<
     'draft' | 'rfq_sent' | 'quoted' | 'approved' | 'paid' | 'source_slipped' | 'dock_scanned' | 'reconciled' | 'closed'
   >('quoted');
 
   const handleScrollToStage = (stageNum: number) => {
     setCurrentStage(stageNum);
-    const elementIds = ['', 'stage-ask', 'stage-sourcing', 'stage-comparison', 'stage-sourcing-radar'];
+    const elementIds = ['', 'stage-ask', 'stage-sourcing', 'stage-approve'];
     if (elementIds[stageNum]) {
       const el = document.getElementById(elementIds[stageNum]);
       if (el) {
@@ -65,10 +64,19 @@ export const App: React.FC = () => {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleAdvanceToRadar = () => {
+  const handleAdvanceToApproval = () => {
     setCurrentStage(3);
-    const el = document.getElementById('stage-sourcing-radar');
+    const el = document.getElementById('stage-approve');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleApprovePayment = () => {
+    setStatus('paid');
+    setCurrentStage(3);
+  };
+
+  const handleAdvanceToChatOps = () => {
+    setViewMode('chat');
   };
 
   return (
@@ -115,35 +123,46 @@ export const App: React.FC = () => {
             fallbackQuote={fallbackQuote}
             allQuotes={quotes}
             onSelectPrimary={(q) => setPrimaryQuote(q)}
-            onAdvanceToApproval={handleAdvanceToRadar}
+            onAdvanceToApproval={handleAdvanceToApproval}
           />
 
-          <section
-            id="stage-sourcing-radar"
-            style={{
-              maxWidth: 1120,
-              margin: '0 auto',
-              padding: '64px 24px 32px'
-            }}
-          >
-            <GoogleMapsSourcing
-              locations={defaultLocations}
-              selectedId={selectedLocId}
-              onSelectLocation={setSelectedLocId}
-              moq={partRequest.requestedQty}
-            />
-          </section>
+          <ApprovalView
+            quote={primaryQuote}
+            status={status}
+            onApprovePayment={handleApprovePayment}
+            onAdvanceToNext={handleAdvanceToChatOps}
+          />
 
           <SourceSlipDemo />
         </main>
       )}
 
-      {(viewMode === 'chat' || viewMode === 'ops') && (
+      {viewMode === 'chat' && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 58,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            width: '100vw',
+            height: 'calc(100vh - 58px)',
+            boxSizing: 'border-box',
+            overflow: 'hidden',
+            background: '#FAFBFD',
+            zIndex: 10
+          }}
+        >
+          <ChatbotInterface onBackToStory={() => setViewMode('story')} />
+        </div>
+      )}
+
+      {viewMode === 'ops' && (
         <main
           style={{
-            paddingTop: 88,
+            paddingTop: 104,
             paddingBottom: 64,
-            maxWidth: 1120,
+            maxWidth: 820,
             margin: '0 auto',
             paddingLeft: 24,
             paddingRight: 24
@@ -151,50 +170,55 @@ export const App: React.FC = () => {
         >
           <div
             style={{
-              marginBottom: 24,
-              padding: '16px 20px',
-              borderRadius: 12,
-              background: '#F1F5F9',
-              border: '1px solid #E2E8F0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 16,
-              flexWrap: 'wrap'
+              padding: '28px 32px',
+              borderRadius: 16,
+              background: '#F8FAFC',
+              border: '1px solid #E2E8F0'
             }}
           >
-            <div>
-              <div style={{ fontWeight: 600, color: '#07122B', fontSize: 15 }}>
-                Global Sourcing Radar — Stage 1 Foundation
-              </div>
-              <div style={{ color: '#475569', fontSize: 13 }}>
-                Full conversational Order Desk, Flight Watch, and Dock Reconciliation arrive in upcoming milestones.
-              </div>
+            <div style={{ fontWeight: 700, color: '#07122B', fontSize: 18, marginBottom: 8 }}>
+              Production Ops Console — Arriving in Stage 3
             </div>
-            <button
-              type="button"
-              onClick={() => setViewMode('story')}
-              style={{
-                padding: '8px 14px',
-                borderRadius: 8,
-                border: '1px solid #07122B',
-                background: '#07122B',
-                color: '#FFFFFF',
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: 'pointer'
-              }}
-            >
-              Back to Story
-            </button>
+            <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.6, marginBottom: 20 }}>
+              Stage 2 introduces the full autonomous Order Desk Chatbot, VoIP vendor call &amp; encrypted messaging
+              workflows, Waybill Flight Watch, and Live Reactive Invoice generation. The Production Ops Console,
+              3-Way Dock Match, Inventory Shelf, and BOM Watch land in Stage 3.
+            </p>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setViewMode('chat')}
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: '#309EFE',
+                  color: '#FFFFFF',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Open Order Desk Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('story')}
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: 8,
+                  border: '1px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  color: '#07122B',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Back to Story Showcase
+              </button>
+            </div>
           </div>
-
-          <GoogleMapsSourcing
-            locations={defaultLocations}
-            selectedId={selectedLocId}
-            onSelectLocation={setSelectedLocId}
-            moq={partRequest.requestedQty}
-          />
         </main>
       )}
 
