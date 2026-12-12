@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CustomCursor } from './components/CustomCursor';
 import { Navbar } from './components/Navbar';
+import { CoucouNotch } from './components/CoucouNotch';
 import { HeroSection } from './components/HeroSection';
 import { ChaosSection } from './components/ChaosSection';
 import { OrderDeskChat } from './components/OrderDeskChat';
@@ -8,10 +9,17 @@ import { SupplierDiscovery } from './components/SupplierDiscovery';
 import { QuoteComparison } from './components/QuoteComparison';
 import { ApprovalView } from './components/ApprovalView';
 import { SourceSlipDemo } from './components/SourceSlipDemo';
+import { DockReceivingScan } from './components/DockReceivingScan';
+import { ThreeWayMatch } from './components/ThreeWayMatch';
+import { InventoryShelf } from './components/InventoryShelf';
+import { BOMWatch } from './components/BOMWatch';
+import { SpendIntelligence } from './components/SpendIntelligence';
+import { ReceiptClosed } from './components/ReceiptClosed';
+import { OpsConsole } from './components/OpsConsole';
 import { ChatbotInterface } from './components/ChatbotInterface';
-import { CorporateCompanyHub } from './components/CorporateCompanyHub';
-import { DEFAULT_REQUEST, generateQuotesForPart } from './data/catalog';
+import { DEFAULT_REQUEST, generateQuotesForPart, INITIAL_INVENTORY } from './data/catalog';
 import { PartRequest, SupplierQuote } from './types';
+import { CorporateCompanyHub } from './components/CorporateCompanyHub';
 
 export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<'story' | 'chat' | 'ops'>('chat');
@@ -25,9 +33,10 @@ export const App: React.FC = () => {
     'draft' | 'rfq_sent' | 'quoted' | 'approved' | 'paid' | 'source_slipped' | 'dock_scanned' | 'reconciled' | 'closed'
   >('quoted');
 
+  // Stage navigators
   const handleScrollToStage = (stageNum: number) => {
     setCurrentStage(stageNum);
-    const elementIds = ['', 'stage-ask', 'stage-sourcing', 'stage-approve'];
+    const elementIds = ['', 'stage-ask', 'stage-sourcing', 'stage-approve', 'stage-dock', 'stage-shelf'];
     if (elementIds[stageNum]) {
       const el = document.getElementById(elementIds[stageNum]);
       if (el) {
@@ -75,14 +84,27 @@ export const App: React.FC = () => {
     setCurrentStage(3);
   };
 
-  const handleAdvanceToChatOps = () => {
-    setViewMode('chat');
+  const handleAdvanceToReceiving = () => {
+    setCurrentStage(4);
+    const el = document.getElementById('stage-dock');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleDockScanComplete = () => {
+    setStatus('dock_scanned');
+  };
+
+  const handleReconciled = () => {
+    setStatus('reconciled');
+    setCurrentStage(4);
   };
 
   return (
     <div style={{ position: 'relative', width: '100%', minHeight: '100vh', overflowX: 'hidden' }}>
+      {/* Signature Waybill Custom Cursor */}
       <CustomCursor />
 
+      {/* Persistent Navigation Topbar */}
       <Navbar
         currentStage={currentStage}
         onSelectStage={handleScrollToStage}
@@ -92,8 +114,12 @@ export const App: React.FC = () => {
         onOpenCompanyHub={() => setIsCompanyHubOpen(true)}
       />
 
+
+
+      {/* VIEW MODE 1: STORY SHOWCASE */}
       {viewMode === 'story' && (
         <main>
+          {/* Hero Section (Screenshot 1) */}
           <HeroSection
             onStart={() => setViewMode('chat')}
             onScrollToNext={() => {
@@ -102,8 +128,10 @@ export const App: React.FC = () => {
             }}
           />
 
+          {/* Chaos of Manual Buying Collage (Screenshot 2) */}
           <ChaosSection />
 
+          {/* Stage 01: The Ask - Conversational Order Desk (Screenshot 3) */}
           <OrderDeskChat
             request={partRequest}
             onUpdatePart={handleUpdatePart}
@@ -112,12 +140,14 @@ export const App: React.FC = () => {
             status={status}
           />
 
+          {/* Stage 02: Sourcing - Global Inventory Scan (Screenshot 4) */}
           <SupplierDiscovery
             quotes={quotes}
             onAdvanceToComparison={handleAdvanceToComparison}
             status={status}
           />
 
+          {/* Stage 02/03: Quote Comparison - "One Answer. One Fallback." (Screenshot 1) */}
           <QuoteComparison
             primaryQuote={primaryQuote}
             fallbackQuote={fallbackQuote}
@@ -126,17 +156,44 @@ export const App: React.FC = () => {
             onAdvanceToApproval={handleAdvanceToApproval}
           />
 
+          {/* Stage 03: Approve - "Everything, in one line." (Screenshots 2.33.59, 2.35.15) */}
           <ApprovalView
             quote={primaryQuote}
             status={status}
             onApprovePayment={handleApprovePayment}
-            onAdvanceToNext={handleAdvanceToChatOps}
+            onAdvanceToNext={handleAdvanceToReceiving}
           />
 
+          {/* Resilience Failover: "A source slips. Your date doesn't." (Screenshot 5) */}
           <SourceSlipDemo />
+
+          {/* Stage 04: Receiving & Dock Scan - "Scan the label. Docket knows the box." (Screenshot 11) */}
+          <DockReceivingScan
+            onScanComplete={handleDockScanComplete}
+            status={status}
+          />
+
+          {/* Stage 04b: Zero-Variance 3-Way Match & Invoice Reconciliation (Screenshot 11) */}
+          <ThreeWayMatch
+            onReconciled={handleReconciled}
+            status={status}
+          />
+
+          {/* Stage 05: Inventory Shelf Allocation (Screenshot 12) */}
+          <InventoryShelf inventory={INITIAL_INVENTORY} />
+
+          {/* 24/7 BOM Watch Telemetry (Screenshot 13) */}
+          <BOMWatch />
+
+          {/* Spend Intelligence Query (Screenshot 11 bottom) */}
+          <SpendIntelligence />
+
+          {/* Stage 09: The Closed Order Receipt (Screenshot 14) */}
+          <ReceiptClosed />
         </main>
       )}
 
+      {/* VIEW MODE 2: CHATGPT-STYLE PROMPT CHATBOT INTERFACE */}
       {viewMode === 'chat' && (
         <div
           style={{
@@ -157,71 +214,14 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {/* VIEW MODE 3: PRODUCTION OPS CONSOLE */}
       {viewMode === 'ops' && (
-        <main
-          style={{
-            paddingTop: 104,
-            paddingBottom: 64,
-            maxWidth: 820,
-            margin: '0 auto',
-            paddingLeft: 24,
-            paddingRight: 24
-          }}
-        >
-          <div
-            style={{
-              padding: '28px 32px',
-              borderRadius: 16,
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0'
-            }}
-          >
-            <div style={{ fontWeight: 700, color: '#07122B', fontSize: 18, marginBottom: 8 }}>
-              Production Ops Console — Arriving in Stage 3
-            </div>
-            <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.6, marginBottom: 20 }}>
-              Stage 2 introduces the full autonomous Order Desk Chatbot, VoIP vendor call &amp; encrypted messaging
-              workflows, Waybill Flight Watch, and Live Reactive Invoice generation. The Production Ops Console,
-              3-Way Dock Match, Inventory Shelf, and BOM Watch land in Stage 3.
-            </p>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setViewMode('chat')}
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: 8,
-                  border: 'none',
-                  background: '#309EFE',
-                  color: '#FFFFFF',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Open Order Desk Chat
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('story')}
-                style={{
-                  padding: '10px 16px',
-                  borderRadius: 8,
-                  border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
-                  color: '#07122B',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Back to Story Showcase
-              </button>
-            </div>
-          </div>
-        </main>
+        <div style={{ paddingTop: 58, minHeight: '100vh', width: '100%', boxSizing: 'border-box' }}>
+          <OpsConsole onBackToStory={() => setViewMode('story')} />
+        </div>
       )}
 
+      {/* Corporate Company Hub Modal (7 Enterprise Procurement Departments) */}
       <CorporateCompanyHub
         isOpen={isCompanyHubOpen}
         onClose={() => setIsCompanyHubOpen(false)}
@@ -233,5 +233,4 @@ export const App: React.FC = () => {
     </div>
   );
 };
-
 export default App;
